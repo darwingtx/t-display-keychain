@@ -2,7 +2,7 @@
 # requires-python = ">=3.10,<3.13"
 # dependencies = ["cadquery>=2.5"]
 # ///
-"""Keychain cases for the LilyGO T-Display. Usage: uv run hardware/case.py [slim|console|tag]
+"""Keychain cases for the LilyGO T-Display. Usage: uv run hardware/case.py [slim|console|tag|clean|clean-touch|clean-switch]
 
 Units are mm. Origin: USB edge of the PCB, centred on its width.
 +Y points away from USB, +Z out of the screen, Z=0 is the back face of the PCB.
@@ -39,6 +39,14 @@ DESIGNS = {
                 bay_z=BACK_CLEAR, battery=(30, 40, 6), screws=[(-43, 1.9), (-16.9, 1.9), (-43, 49.4), (-16.9, 49.4)],
                 snaps=[(15.1, 27)], tab=(-16.3, 56.5)),
 }
+DESIGNS["clean"] = {**DESIGNS["slim"], "buttonless": True}
+# Clean plus an SS12D00 slide switch on a 3x3-hole perfboard, and room for the touch wire (docs/wiring.md).
+DESIGNS["clean-switch"] = {**DESIGNS["clean"], "switch": True}
+SWITCH_Z = -5.6
+# Clean, 3 mm longer, with a TTP223 touch module lying on the back cover beyond the battery.
+TOUCH_MODULE = (11, 14)  # HW-763 board: width, length
+DESIGNS["clean-touch"] = {**DESIGNS["clean"], "outline": (-15.1, 15.1, -2.5, 62.5), "tab": (0, 65),
+                          "screws": [(-8.5, 57.2), (8.5, 57.2)], "touch": True}
 
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -97,10 +105,20 @@ def front(name, d):
 
     s = s.cut(box(-4.8, 4.8, -5, 9, SPLIT, USB_Z[1]))
     for x, y in BUTTONS:
-        s = s.cut(cyl(x, y, 7, INNER - 0.1, 4.1)).cut(cyl(x, y, 5, INNER, FACE + 1))
+        s = s.cut(cyl(x, y, 7, INNER - 0.1, 4.1))  # also keeps a plain face off the switches
+        if not d.get("buttonless"):
+            s = s.cut(cyl(x, y, 5, INNER, FACE + 1))
     # RESET sticks out ~0.9 mm past the PCB; reach it with a paper clip.
     s = s.cut(box(12, 13.8, 8.6, 15, SPLIT, INNER))
     s = s.cut(cq.Workplane("YZ", origin=(12, 11.8, 2.0)).circle(0.8).extrude(12))
+
+    if d.get("switch"):  # touch wire past the PCB edge, solder bumps on the GND and GPIO27 pads
+        s = s.cut(box(12, 13.8, 5, 9, SPLIT, INNER))
+        s = s.cut(cyl(11.3, 18.64, 3, 1, 2.2)).cut(cyl(11.3, 21.18, 3, 1, 2.2))
+
+    if d.get("touch"):  # solder bumps on the 3V, GPIO37 and GND pads
+        for x, y in [(11.3, 44.04), (11.3, 38.96), (-11.6, 44.04)]:
+            s = s.cut(cyl(x, y, 3, 1, 2.2))
 
     s = s.cut(ring(d, SPLIT + 1.45, 1.15, 2.3))
     if d["snaps"]:
@@ -128,6 +146,13 @@ def back(name, d):
     s = s.cut(pcb_pocket(BACK_CLEAR, 0)).cut(box(*d["bay"], d["bay_z"], 0))
     if name == "tag":  # battery lead crosses under the divider
         s = s.cut(box(-15, -12, 6, 45, BACK_CLEAR, 0))
+    if d.get("switch"):  # long enough to drop the switch in, then slide its lever out through the wall
+        s = s.cut(box(-4.45, 4.45, 46.4, 57.2, d["bay_z"] - 0.1, SPLIT + 2))
+        s = s.cut(box(-2.3, 2.3, 57, 60, SWITCH_Z - 1.2, SWITCH_Z + 1.2))
+        s = s.cut(box(12.5, 14, 5, 9, -0.9, 1))  # touch wire over the lip
+    if d.get("touch"):  # 1.2 mm of plastic between the sensor and the finger
+        w, l = TOUCH_MODULE
+        s = s.cut(box(-w / 2 - 0.2, w / 2 + 0.2, 46.4, 46.6 + l + 0.2, bottom + 1.2, SPLIT + 2))
     # Posts under the PCB corners, clear of every back component.
     for b in [(-11.5, -6.5, -0.1, 1.2), (9.9, 11.5, -0.1, 1.0), (-12.7, -9.5, 47, 51.6), (9.5, 12.7, 47, 51.6)]:
         s = s.union(box(*b, BACK_CLEAR - 0.1, -0.1))
@@ -148,7 +173,21 @@ def keepouts(d):
     bw, bl, bt = d["battery"]
     cx = (x0 + x1) / 2
     top = INNER - 0.1 if d["bay_z"] == BACK_CLEAR else d["bay_z"] + bt + 0.1
+    extra = {}
+    if d.get("switch"):
+        z = SWITCH_Z
+        extra = {
+            "switch body": box(-4.3, 4.3, 53.6, 57.15, z - 1.85, z + 1.85),
+            "switch lever": box(-2.1, 2.1, 57.15, 61, z - 1, z + 1),
+            "perfboard + solder side": box(-3.81, 3.81, 50.2, 53.6, z - 3.81, z + 3.81),
+            "touch wire": box(12.65, 13.4, 5.2, 8.5, -0.8, 3.2),
+        }
+    if d.get("touch"):
+        w, l = TOUCH_MODULE
+        z = d["bay_z"] - FLOOR + 1.25
+        extra = {"touch module": box(-w / 2, w / 2, 46.6, 46.6 + l, z, z + 4)}
     return {
+        **extra,
         "pcb": box(-12.58, 12.58, 0, PCB_L, 0, PCB_T).edges("|Z and <Y").chamfer(1.8),
         "glass": box(-8.75, 8.85, 10.65, 42.65, PCB_T, 2.58),
         "usb": box(-4.47, 4.47, -1.9, 7.4, PCB_T, 4.27),
@@ -168,7 +207,9 @@ def volume(a, b):
 def check(name, d, parts):
     for part, shape in parts.items():
         assert shape.val().isValid() and shape.solids().size() == 1, f"{name}/{part}: not one valid solid"
-    caps = {"button %d" % i: button().translate((x, y, 3.08)) for i, (x, y) in enumerate(BUTTONS)}
+    caps = {}
+    if "button" in parts:
+        caps = {"button %d" % i: button().translate((x, y, 3.08)) for i, (x, y) in enumerate(BUTTONS)}
     fixed = keepouts(d)
     for label, item in {**fixed, **caps}.items():
         for part in ("front", "back"):
@@ -186,7 +227,9 @@ def check(name, d, parts):
 def main():
     for name in sys.argv[1:] or DESIGNS:
         d = DESIGNS[name]
-        parts = {"front": front(name, d), "back": back(name, d), "button": button()}
+        parts = {"front": front(name, d), "back": back(name, d)}
+        if not d.get("buttonless"):
+            parts["button"] = button()
         check(name, d, parts)
         folder = OUT / name
         folder.mkdir(parents=True, exist_ok=True)

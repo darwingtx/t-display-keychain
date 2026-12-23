@@ -6,7 +6,7 @@ A **3.7 V LiPo cell (4.2 V when full), 500 mAh or more, with a built-in protecti
 
 | Design | Largest battery | Typical capacity |
 |---|---|---|
-| Slim | 25 x 40 x 5 mm | about 500 mAh |
+| Slim, Clean | 25 x 40 x 5 mm | about 500 mAh |
 | Console, Tag | 30 x 40 x 6 mm | about 700 mAh |
 
 **Do not use a "3.2 V" or "3.3 V" rechargeable cell.** Those are usually LiFePO4, which must stop charging at about 3.6 V. The T-Display charges to 4.2 V and would overcharge it. The 3.3 V in the board's documentation is what its regulator gives the ESP32, not the battery voltage.
@@ -42,9 +42,9 @@ Rough estimate, not measured: with the screen on and an average draw of 80 mA, 5
 
 - dim the backlight and turn it off after a timeout;
 - turn Bluetooth on only when loading images;
-- use deep sleep with wake on a button, and drive GPIO14 low first. [Published measurements](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32s/t-display/) are about 0.3 mA asleep, against about 9 mA if this is not done;
+- use deep sleep with wake on a button (Clean: timer or touch pad), and drive GPIO14 low first. [Published measurements](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32s/t-display/) are about 0.3 mA asleep, against about 9 mA if this is not done;
 - read the battery on GPIO34 (half the real voltage, with GPIO14 high). The reading is not valid while USB is connected.
 
-At 0.3 mA, 500 mAh lasts about two months. For longer storage, unplug the battery or add a small switch in its positive wire. With that switch off, the battery does not charge.
+At 0.3 mA, 500 mAh lasts about two months. For longer storage, unplug the battery or build the [power switch board](wiring.md). Do not put a small slide switch directly in the battery wire: many are rated for 300 mA or less, and charging takes about 500 mA.
 
 Source for the circuit: LilyGO's [schematic](https://github.com/Xinyuan-LilyGO/TTGO-T-Display/tree/master/schematic). Board revisions may differ.

@@ -45,7 +45,8 @@ Two more versions of it add controls. See the [wiring guide](docs/wiring.md):
 
 Files are in `hardware/models/<design>/`: STL to print, STEP to edit. Print one `front`, one `back` and two `button` (Clean has none).
 
-- **Material:** PETG. PLA can soften in a hot car, and the charger warms the case.
+- **EasyThreed X1:** [ready-to-print G-code and settings](hardware/print/easythreed-x1/README.md) for `clean-touch`, in PLA.
+- **Material:** PETG if your printer has a heated bed. PLA works too, but can soften in a hot car, and the charger warms the case.
 - **Settings:** 0.4 mm nozzle, 0.2 mm layers, 3 walls, 20% infill. The STLs are already oriented, outer face down, no supports.
 - **Print `front` first** and test the board in it before printing the rest. If it is tight or loose, change `GAP` in `hardware/case.py`.
 

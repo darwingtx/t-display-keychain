@@ -13,6 +13,10 @@ Read [the battery guide](battery.md) first. None of these circuits has been buil
 
 ## Option A: TTP223 touch module
 
+The engraved ring on the back cover marks where to touch.
+
+![Clean-touch case: front, back with touch mark, and exploded view](images/clean-touch.png)
+
 ![Touch module wiring and placement](images/wiring-touch.svg)
 
 | Module | T-Display pad |

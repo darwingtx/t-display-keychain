@@ -153,6 +153,8 @@ def back(name, d):
     if d.get("touch"):  # 1.2 mm of plastic between the sensor and the finger
         w, l = TOUCH_MODULE
         s = s.cut(box(-w / 2 - 0.2, w / 2 + 0.2, 46.4, 46.6 + l + 0.2, bottom + 1.2, SPLIT + 2))
+        mark = cyl(0, 46.6 + l / 2, 10, bottom - 1, bottom + 0.4)  # ring you can feel, over the sensor
+        s = s.cut(mark.cut(cyl(0, 46.6 + l / 2, 7.2, bottom - 1, bottom + 1)))
     # Posts under the PCB corners, clear of every back component.
     for b in [(-11.5, -6.5, -0.1, 1.2), (9.9, 11.5, -0.1, 1.0), (-12.7, -9.5, 47, 51.6), (9.5, 12.7, 47, 51.6)]:
         s = s.union(box(*b, BACK_CLEAR - 0.1, -0.1))
